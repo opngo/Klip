@@ -1,0 +1,90 @@
+name: Release
+
+# Every push to main that changes the app becomes a release with installers and portable versions.
+on:
+  push:
+    branches: [main, master]
+    paths: ['**', '!site/**', '!**.md', '!.github/**', '.github/workflows/release.yml', '.github/scripts/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time, so two quick pushes cannot claim the same version.
+concurrency:
+  group: release
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.notes.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # The notes need all commits and tags.
+      - id: notes
+        run: |
+          version=$(bash .github/scripts/next-version.sh)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          bash .github/scripts/release-notes.sh "$version" "$GITHUB_REPOSITORY" | tee notes.md "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: notes
+          path: notes.md
+
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test tests/Klip.Tests/Klip.Tests.csproj --nologo
+
+  build:
+    needs: [notes, test]
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        arch: [x64, x86, arm64]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Build the installer and the portable version
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.notes.outputs.version }}
+        run: |
+          Set-Content VERSION $env:VERSION -Encoding ascii
+          ./build.ps1 -Arch ${{ matrix.arch }}
+          # No version in the names, so links to the latest release never change.
+          Get-ChildItem artifacts/Klip-* -File | Rename-Item -NewName { $_.Name.Replace("-$env:VERSION-", '-') }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: klip-${{ matrix.arch }}
+          path: artifacts/Klip-*
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    needs: [notes, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.notes.outputs.version }}
+        run: |
+          cd files
+          sha256sum Klip-* > SHA256SUMS.txt
+          gh release create "v$VERSION" Klip-* SHA256SUMS.txt --title "Klip $VERSION" --notes-file notes.md --target "$GITHUB_SHA" --latest

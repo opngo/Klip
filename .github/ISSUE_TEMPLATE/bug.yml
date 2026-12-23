@@ -1,0 +1,29 @@
+name: Something is broken
+description: Klip does not do what it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: If you can, add the steps that lead to it.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Klip version
+      description: At the bottom of the Settings page
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 24H2, x64
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: "`%LOCALAPPDATA%\\Klip\\klip.log`, or `Data\\klip.log` in the portable version. It never contains what you copied."
+      render: text

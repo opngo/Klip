@@ -1,0 +1,10 @@
+name: Idea
+description: Something Klip should be able to do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to do, and what stops you today?
+    validations:
+      required: true

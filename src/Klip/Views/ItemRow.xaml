@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One row of the history. Also used by the preview in Settings. -->
+<UserControl
+    x:Class="Klip.Views.ItemRow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsTabStop="False">
+
+    <Grid Height="{x:Bind Item.Style.Height}" Background="Transparent" ToolTipService.ToolTip="{x:Bind Item.Title}"
+          BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="{x:Bind Item.Style.Line}"
+          SizeChanged="OnSizeChanged">
+
+        <!-- These two are hidden until the row lights up -->
+        <Rectangle x:Name="Glow" Fill="{x:Bind Item.Gradient}" Opacity="0" RenderTransformOrigin="1,0.5" IsHitTestVisible="False">
+            <Rectangle.RenderTransform>
+                <ScaleTransform x:Name="GlowScale" ScaleX="0" />
+            </Rectangle.RenderTransform>
+        </Rectangle>
+        <Canvas x:Name="LargeIcon" Width="{x:Bind Item.Style.LargeIconWidth}" HorizontalAlignment="Right" IsHitTestVisible="False"
+                Visibility="{x:Bind Item.Style.LargeIcons}" Opacity="0">
+            <Grid Canvas.Top="{x:Bind Item.Style.LargeIconTop}" Opacity="{x:Bind Item.Style.LargeIconOpacity}" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <CompositeTransform x:Name="LargeIconTurn" Rotation="50" ScaleX="0.55" ScaleY="0.55" />
+                </Grid.RenderTransform>
+                <FontIcon Glyph="{x:Bind Item.Glyph}" FontSize="{x:Bind Item.Style.LargeIconSize}" Visibility="{x:Bind Item.Style.PlainLargeIcons}"
+                          Foreground="{ThemeResource TextFillColorPrimaryBrush}" AutomationProperties.AccessibilityView="Raw" />
+                <FontIcon Glyph="{x:Bind Item.Glyph}" FontSize="{x:Bind Item.Style.LargeIconSize}" Visibility="{x:Bind Item.Style.ColorLargeIcons}"
+                          Foreground="{x:Bind Item.IconBrush}" AutomationProperties.AccessibilityView="Raw" />
+            </Grid>
+        </Canvas>
+
+        <Grid Padding="14,0,0,0" Margin="{x:Bind Item.TextMargin, Mode=OneWay}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid Width="{x:Bind Item.Style.IconSize}" Height="{x:Bind Item.Style.IconSize}" VerticalAlignment="Center"
+                  Margin="{x:Bind Item.Style.IconMargin}" Visibility="{x:Bind Item.Style.HasIcons}">
+                <FontIcon Glyph="{x:Bind Item.Glyph}" FontSize="{x:Bind Item.Style.IconSize}" Visibility="{x:Bind Item.ShowGlyph, Mode=OneWay}"
+                          Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <FontIcon Glyph="{x:Bind Item.Glyph}" FontSize="{x:Bind Item.Style.IconSize}" Visibility="{x:Bind Item.ShowColorGlyph, Mode=OneWay}"
+                          Foreground="{x:Bind Item.IconBrush}" />
+                <Border Background="{x:Bind Item.IconPlate, Mode=OneWay}" CornerRadius="3" />
+                <TextBlock Text="{x:Bind Item.Letter, Mode=OneWay}" Visibility="{x:Bind Item.HasLetter, Mode=OneWay}" Foreground="White"
+                           FontSize="{x:Bind Item.Style.LetterSize}" FontWeight="SemiBold" TextLineBounds="Tight"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
+                <Image Source="{x:Bind Item.Thumbnail, Mode=OneWay}" Stretch="{x:Bind Item.ThumbnailStretch}" Visibility="{x:Bind Item.HasThumbnail, Mode=OneWay}"
+                       Margin="{x:Bind Item.IconPadding, Mode=OneWay}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Border Background="{x:Bind Item.Swatch}" BorderThickness="1" Visibility="{x:Bind Item.HasSwatch}"
+                        BorderBrush="{ThemeResource ControlStrongStrokeColorDefaultBrush}" />
+            </Grid>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="{x:Bind Item.Title}" FontSize="{x:Bind Item.Style.TitleSize}" FontWeight="{x:Bind Item.Style.TitleWeight}"
+                           TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                <TextBlock Text="{x:Bind Item.Details, Mode=OneWay}" FontSize="11" Visibility="{x:Bind Item.Style.Details}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+            </StackPanel>
+            <FontIcon Grid.Column="2" Glyph="&#xE840;" FontSize="12" Margin="10,0,0,0" Visibility="{x:Bind Item.IsPinned, Mode=OneWay}"
+                      Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" AutomationProperties.Name="Pinned" />
+        </Grid>
+
+        <!-- Shown while the pointer is over the row -->
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="{x:Bind Item.Style.ButtonMargin}" Visibility="{x:Bind Item.ShowButtons, Mode=OneWay}">
+            <Button Style="{StaticResource KlipSubtleButtonStyle}" Height="{x:Bind Item.Style.Height}" Width="{x:Bind Item.Style.ButtonWidth}" Padding="0" CornerRadius="0"
+                    IsTabStop="False" AllowFocusOnInteraction="False" Click="OnPin"
+                    AutomationProperties.Name="{x:Bind Item.PinLabel, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind Item.PinLabel, Mode=OneWay}">
+                <FontIcon Glyph="{x:Bind Item.PinGlyph, Mode=OneWay}" FontSize="14" />
+            </Button>
+            <Button Style="{StaticResource KlipSubtleButtonStyle}" Height="{x:Bind Item.Style.Height}" Width="{x:Bind Item.Style.ButtonWidth}" Padding="0" CornerRadius="0"
+                    IsTabStop="False" AllowFocusOnInteraction="False" Click="OnDelete"
+                    AutomationProperties.Name="Delete" ToolTipService.ToolTip="Delete">
+                <FontIcon Glyph="&#xE74D;" FontSize="14" />
+            </Button>
+        </StackPanel>
+    </Grid>
+</UserControl>

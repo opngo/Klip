@@ -1,0 +1,16 @@
+# Private notes for the assistant
+refrence.md
+refrence/
+
+# Build output and downloaded tools
+artifacts/
+.tools/
+bin/
+obj/
+TestResults/
+
+# Editors
+.vs/
+.vscode/
+.idea/
+*.user
