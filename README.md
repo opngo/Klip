@@ -5,33 +5,17 @@
 <p align="center">Everything you copied is still here.</p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/opngo/klip?style=for-the-badge&amp;labelColor=120B36&amp;color=D92C86&amp;label=release&amp;logo=github&amp;logoColor=white" alt="Latest release"></a>
-  <a href="../../releases"><img src="https://img.shields.io/github/downloads/opngo/klip/total?style=for-the-badge&amp;labelColor=120B36&amp;color=FF3B47&amp;label=downloads&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTEgMWgxMC41djEwLjVIMXpNMTIuNTAwIDFIMjN2MTAuNUgxMi41MDB6TTEgMTIuNTAwaDEwLjUwMFYyM0gxek0xMi41MDAgMTIuNTAwSDIzVjIzSDEyLjUwMHoiLz48L3N2Zz4%3D&amp;logoColor=white" alt="Downloads"></a>
-  <a href="../../stargazers"><img src="https://img.shields.io/github/stars/opngo/klip?style=for-the-badge&amp;labelColor=120B36&amp;color=E8731A&amp;label=stars&amp;logo=github&amp;logoColor=white" alt="Stars"></a>
 </p>
 
 <p align="center">
   <a href="../../actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/opngo/klip/release.yml?style=flat-square&amp;labelColor=120B36&amp;label=installers&amp;logo=githubactions&amp;logoColor=white" alt="Release build"></a>
-  <a href="../../actions/workflows/website.yml"><img src="https://img.shields.io/github/actions/workflow/status/opngo/klip/website.yml?style=flat-square&amp;labelColor=120B36&amp;label=website&amp;logo=githubactions&amp;logoColor=white" alt="Website build"></a>
   <a href="../../releases/latest"><img src="https://img.shields.io/github/release-date/opngo/klip?style=flat-square&amp;labelColor=120B36&amp;color=9B22F2&amp;label=released" alt="Release date"></a>
-  <a href="../../commits"><img src="https://img.shields.io/github/last-commit/opngo/klip?style=flat-square&amp;labelColor=120B36&amp;color=9B22F2&amp;label=last%20commit" alt="Last commit"></a>
-  <a href="../../pulse"><img src="https://img.shields.io/github/commit-activity/m/opngo/klip?style=flat-square&amp;labelColor=120B36&amp;color=9B22F2&amp;label=commits" alt="Commits per month"></a>
 </p>
 
 <p align="center">
-  <a href="../../issues"><img src="https://img.shields.io/github/issues/opngo/klip?style=flat-square&amp;labelColor=120B36&amp;color=D92C86&amp;label=issues" alt="Open issues"></a>
-  <a href="../../pulls"><img src="https://img.shields.io/github/issues-pr/opngo/klip?style=flat-square&amp;labelColor=120B36&amp;color=D92C86&amp;label=pull%20requests" alt="Pull requests"></a>
-  <a href="../../graphs/contributors"><img src="https://img.shields.io/github/contributors/opngo/klip?style=flat-square&amp;labelColor=120B36&amp;color=D92C86&amp;label=contributors" alt="Contributors"></a>
-  <a href="../.."><img src="https://img.shields.io/github/repo-size/opngo/klip?style=flat-square&amp;labelColor=120B36&amp;color=D92C86&amp;label=repo%20size" alt="Repository size"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/opngo/klip?style=flat-square&amp;labelColor=120B36&amp;color=D92C86&amp;label=license" alt="License"></a>
 </p>
 
 <p align="center">
-  <a href="#download"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011-3A2ED6?style=flat-square&amp;labelColor=120B36&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTEgMWgxMC41djEwLjVIMXpNMTIuNTAwIDFIMjN2MTAuNUgxMi41MDB6TTEgMTIuNTAwaDEwLjUwMFYyM0gxek0xMi41MDAgMTIuNTAwSDIzVjIzSDEyLjUwMHoiLz48L3N2Zz4%3D&amp;logoColor=white" alt="Windows 10 and 11"></a>
-  <a href="#download"><img src="https://img.shields.io/badge/x64-64--bit-3A2ED6?style=flat-square&amp;labelColor=120B36" alt="x64"></a>
-  <a href="#download"><img src="https://img.shields.io/badge/ARM64-Snapdragon-3A2ED6?style=flat-square&amp;labelColor=120B36" alt="ARM64"></a>
-  <a href="#download"><img src="https://img.shields.io/badge/x86-32--bit-3A2ED6?style=flat-square&amp;labelColor=120B36" alt="x86"></a>
-  <a href="#download"><img src="https://img.shields.io/badge/get%20it%20as-installer%20%7C%20portable-3A2ED6?style=flat-square&amp;labelColor=120B36" alt="Installer and portable"></a>
 </p>
 
 <p align="center">
@@ -43,11 +27,6 @@
 </p>
 
 <p align="center">
-  <a href="#winv"><img src="https://img.shields.io/badge/press-Win%20%2B%20V-FF3B47?style=flat-square&amp;labelColor=120B36" alt="Win+V"></a>
-  <a href="#download"><img src="https://img.shields.io/badge/admin%20rights-not%20needed-FF3B47?style=flat-square&amp;labelColor=120B36" alt="No administrator rights"></a>
-  <a href="#privacy"><img src="https://img.shields.io/badge/account-none-FF3B47?style=flat-square&amp;labelColor=120B36" alt="No account"></a>
-  <a href="#privacy"><img src="https://img.shields.io/badge/telemetry-none-FF3B47?style=flat-square&amp;labelColor=120B36" alt="No telemetry"></a>
-  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-FF3B47?style=flat-square&amp;labelColor=120B36" alt="Pull requests welcome"></a>
 </p>
 
 Klip is a clipboard manager for Windows 10 (1809 or later) and Windows 11. Everything you copy is kept.
