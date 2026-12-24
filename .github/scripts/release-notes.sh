@@ -24,9 +24,9 @@ cat <<EOF
 
 | Windows | Installer | Portable |
 | --- | --- | --- |
-| 64-bit (x64), most PCs | [Klip-Setup-x64.exe]($get/Klip-Setup-x64.exe) | [Klip-Portable-x64.zip]($get/Klip-Portable-x64.zip) |
-| ARM64, such as Snapdragon | [Klip-Setup-arm64.exe]($get/Klip-Setup-arm64.exe) | [Klip-Portable-arm64.zip]($get/Klip-Portable-arm64.zip) |
-| 32-bit (x86) | [Klip-Setup-x86.exe]($get/Klip-Setup-x86.exe) | [Klip-Portable-x86.zip]($get/Klip-Portable-x86.zip) |
+| 64-bit (x64), most PCs | [Klip$version-setup-x64.exe]($get/Klip$version-setup-x64.exe) | [Klip$version-portable-x64.zip]($get/Klip$version-portable-x64.zip) |
+| ARM64, such as Snapdragon | [Klip$version-setup-arm64.exe]($get/Klip$version-setup-arm64.exe) | [Klip$version-portable-arm64.zip]($get/Klip$version-portable-arm64.zip) |
+| 32-bit (x86) | [Klip$version-setup-x86.exe]($get/Klip$version-setup-x86.exe) | [Klip$version-portable-x86.zip]($get/Klip$version-portable-x86.zip) |
 
 Klip is not code-signed, so Windows may warn. Choose "More info", then "Run anyway".
 EOF

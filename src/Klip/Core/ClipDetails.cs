@@ -7,12 +7,12 @@ public sealed record DetailRow(string Label, string Value);
 /// <summary>Builds everything the UI says about an entry: title and the Information table.</summary>
 public static class ClipDetails
 {
-    public static string Title(ClipEntry e) => e.Kind switch
+    public static string Title(ClipEntry e, int lines = 1) => e.Kind switch
     {
         ClipKind.Image => $"Image ({e.Width}x{e.Height})",
         ClipKind.File when e.FilePaths is { Length: 1 } one => FileName(one[0]),
         ClipKind.File => $"{e.FilePaths.Length} files",
-        _ => ContentClassifier.Title(e.Content),
+        _ => ContentClassifier.Title(e.Content, lines),
     };
 
     public static IReadOnlyList<DetailRow> Rows(ClipEntry e, string? pageTitle = null, CodeLanguage language = CodeLanguage.None)

@@ -1,10 +1,14 @@
 name: Website
 
-# Publishes the site folder. Needs Settings > Pages > Source: "GitHub Actions" once.
+# Publishes the site folder, with the version and the files of the latest release.
+# Needs Settings > Pages > Source: "GitHub Actions" once.
 on:
   push:
     branches: [main, master]
-    paths: ['site/**', '.github/workflows/website.yml']
+    paths: ['site/**', '.github/workflows/website.yml', '.github/scripts/website-links.sh']
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -18,18 +22,20 @@ concurrency:
 
 jobs:
   publish:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-      - id: pages
-        uses: actions/configure-pages@v6
-      - name: Fill in the addresses
+      - uses: actions/configure-pages@v6
+      - name: Fill in the latest release
         env:
-          SITE: ${{ steps.pages.outputs.base_url }}
-        run: sed -i "s|OWNER/REPO/|$GITHUB_REPOSITORY/|g; s|OWNER/REPO\"|$GITHUB_REPOSITORY\"|g; s|SITE_URL|$SITE|g" site/index.html
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release view --json tagName --jq .tagName || true)
+          if [ -n "$tag" ]; then gh release view "$tag" --json assets --jq '.assets[].name' | bash .github/scripts/website-links.sh "$tag"; fi
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

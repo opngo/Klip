@@ -26,7 +26,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 #endif
 OutputDir={#OutputDir}
-OutputBaseFilename={#AppName}-Setup-{#AppVersion}-{#Arch}
+OutputBaseFilename={#AppName}{#AppVersion}-setup-{#Arch}
 SetupIconFile=..\src\Klip\Assets\Klip.ico
 UninstallDisplayIcon={app}\{#AppName}.exe
 Compression=lzma2/max

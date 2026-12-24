@@ -55,16 +55,19 @@ public static partial class ContentClassifier
     }
 
     /// <summary>First non-empty line, whitespace collapsed, for the list.</summary>
-    public static string Title(string text)
+    /// <param name="lines">How many lines to take. Blank ones are skipped.</param>
+    public static string Title(string text, int lines = 1)
     {
+        var title = "";
         foreach (var range in text.AsSpan().Split('\n'))
         {
             var line = text.AsSpan()[range].Trim();
             if (line.IsEmpty) continue;
             if (line.Length > 300) line = line[..300];
-            return Spaces().Replace(line.ToString(), " ");
+            title += (title.Length > 0 ? "\n" : "") + Spaces().Replace(line.ToString(), " ");
+            if (--lines <= 0) return title;
         }
-        return "(blank)";
+        return title.Length > 0 ? title : "(blank)";
     }
 
     public static int CountWords(string text)

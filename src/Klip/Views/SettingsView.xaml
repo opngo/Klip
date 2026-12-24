@@ -24,24 +24,53 @@
 
         <ScrollViewer x:Name="Scroller" Grid.Row="1">
             <StackPanel Padding="16,14,16,16" Spacing="4">
-                <TextBlock Text="Window" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="2,0,0,4" AutomationProperties.HeadingLevel="Level2" />
-                <dev:SettingsCard Header="Background" Description="Acrylic blurs what is behind Klip. Mica takes its color from your wallpaper.">
+                <dev:SettingsCard Header="Look" Description="Sets background, colors, icons and effect at once. Change anything afterwards.">
+                    <dev:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE771;" />
+                    </dev:SettingsCard.HeaderIcon>
+                    <DropDownButton x:Name="LookButton" Content="Choose a look" MinWidth="168" HorizontalContentAlignment="Stretch" />
+                </dev:SettingsCard>
+                <TextBlock Text="Window" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="2,16,0,4" AutomationProperties.HeadingLevel="Level2" />
+                <dev:SettingsCard x:Name="BackdropCard" Header="Background" Description="Acrylic blurs what is behind Klip. Mica takes its color from your wallpaper.">
                     <dev:SettingsCard.HeaderIcon>
                         <FontIcon Glyph="&#xE81E;" />
                     </dev:SettingsCard.HeaderIcon>
                     <ComboBox x:Name="BackdropBox" MinWidth="168" AutomationProperties.Name="Background" />
                 </dev:SettingsCard>
-                <dev:SettingsCard x:Name="SeeThroughCard" Header="Transparency" Description="How much shows through the acrylic.">
+                <dev:SettingsCard Header="Background color" Description="Mixed into acrylic, Mica or the solid color.">
+                    <dev:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE790;" />
+                    </dev:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button x:Name="TintColorButton" Style="{StaticResource KlipSubtleButtonStyle}" Width="32" Padding="0" Visibility="Collapsed" AutomationProperties.Name="Choose the color" ToolTipService.ToolTip="Choose the color">
+                            <Border Width="18" Height="18" CornerRadius="3" BorderThickness="1" BorderBrush="{ThemeResource ControlStrongStrokeColorDefaultBrush}" />
+                        </Button>
+                        <ComboBox x:Name="BackdropTintBox" MinWidth="168" AutomationProperties.Name="Background color" />
+                    </StackPanel>
+                </dev:SettingsCard>
+                <dev:SettingsCard x:Name="SeeThroughCard" Header="Transparency" Description="How much of what is behind shows through.">
                     <dev:SettingsCard.HeaderIcon>
                         <FontIcon Glyph="&#xE7B3;" />
                     </dev:SettingsCard.HeaderIcon>
                     <ComboBox x:Name="SeeThroughBox" MinWidth="168" AutomationProperties.Name="Transparency" />
                 </dev:SettingsCard>
-                <dev:SettingsCard x:Name="ThemeCard" Header="Theme" Description="Dark and light acrylic bring their own theme.">
+                <dev:SettingsCard x:Name="ThemeCard" Header="Theme" Description="Dark and light backgrounds bring their own theme.">
                     <dev:SettingsCard.HeaderIcon>
                         <FontIcon Glyph="&#xE793;" />
                     </dev:SettingsCard.HeaderIcon>
                     <ComboBox x:Name="ThemeBox" MinWidth="168" AutomationProperties.Name="Theme" />
+                </dev:SettingsCard>
+                <dev:SettingsCard Header="Corners" Description="Of the window. Needs Windows 11.">
+                    <dev:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE7FB;" />
+                    </dev:SettingsCard.HeaderIcon>
+                    <ComboBox x:Name="CornersBox" MinWidth="168" AutomationProperties.Name="Corners" />
+                </dev:SettingsCard>
+                <dev:SettingsCard Header="Border" Description="The thin line around the window. Needs Windows 11.">
+                    <dev:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE922;" />
+                    </dev:SettingsCard.HeaderIcon>
+                    <ComboBox x:Name="BorderBox" MinWidth="168" AutomationProperties.Name="Border" />
                 </dev:SettingsCard>
                 <dev:SettingsCard Header="Window size" Description="How large Klip opens.">
                     <dev:SettingsCard.HeaderIcon>
@@ -55,11 +84,25 @@
                     </dev:SettingsCard.HeaderIcon>
                     <ComboBox x:Name="PopupPlaceBox" MinWidth="168" AutomationProperties.Name="Window position" />
                 </dev:SettingsCard>
-                <dev:SettingsCard Header="Preview" Description="Shows the selected item and its details next to the list.">
+
+                <TextBlock Text="Preview" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="2,16,0,4" AutomationProperties.HeadingLevel="Level2" />
+                <dev:SettingsCard Header="Show the preview" Description="Shows the selected item and its details next to the list.">
                     <dev:SettingsCard.HeaderIcon>
                         <FontIcon Glyph="&#xE90D;" />
                     </dev:SettingsCard.HeaderIcon>
-                    <ToggleSwitch x:Name="PreviewSwitch" AutomationProperties.Name="Preview" />
+                    <ToggleSwitch x:Name="PreviewSwitch" AutomationProperties.Name="Show the preview" />
+                </dev:SettingsCard>
+                <dev:SettingsCard x:Name="PreviewPlaceCard" Header="Preview side" Description="Where the preview stands.">
+                    <dev:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE90C;" />
+                    </dev:SettingsCard.HeaderIcon>
+                    <ComboBox x:Name="PreviewPlaceBox" MinWidth="168" AutomationProperties.Name="Preview side" />
+                </dev:SettingsCard>
+                <dev:SettingsCard x:Name="ListWidthCard" Header="List width" Description="The preview gets the rest.">
+                    <dev:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE8FD;" />
+                    </dev:SettingsCard.HeaderIcon>
+                    <ComboBox x:Name="ListWidthBox" MinWidth="168" AutomationProperties.Name="List width" />
                 </dev:SettingsCard>
                 <dev:SettingsCard x:Name="InformationCard" Header="Information table" Description="Source, type, size and more below the preview.">
                     <dev:SettingsCard.HeaderIcon>
@@ -73,6 +116,18 @@
                     </dev:SettingsCard.HeaderIcon>
                     <ToggleSwitch x:Name="MonospaceSwitch" AutomationProperties.Name="Fixed-width preview font" />
                 </dev:SettingsCard>
+                <dev:SettingsCard Header="Text size" Description="In the preview and in the editor.">
+                    <dev:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE8E9;" />
+                    </dev:SettingsCard.HeaderIcon>
+                    <ComboBox x:Name="PreviewTextBox" MinWidth="168" AutomationProperties.Name="Text size" />
+                </dev:SettingsCard>
+                <dev:SettingsCard Header="Wrap long lines" Description="When off, scroll sideways with Shift and the mouse wheel.">
+                    <dev:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE751;" />
+                    </dev:SettingsCard.HeaderIcon>
+                    <ToggleSwitch x:Name="WrapSwitch" AutomationProperties.Name="Wrap long lines" />
+                </dev:SettingsCard>
 
                 <TextBlock x:Name="ListHeading" Text="List" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="2,16,0,4" AutomationProperties.HeadingLevel="Level2" />
                 <dev:SettingsCard Header="Item size" Description="Smaller items fit more on the screen.">
@@ -80,6 +135,12 @@
                         <FontIcon Glyph="&#xE8E9;" />
                     </dev:SettingsCard.HeaderIcon>
                     <ComboBox x:Name="RowSizeBox" MinWidth="168" AutomationProperties.Name="Item size" />
+                </dev:SettingsCard>
+                <dev:SettingsCard Header="Lines of text" Description="More lines show more of long items.">
+                    <dev:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE8A4;" />
+                    </dev:SettingsCard.HeaderIcon>
+                    <ComboBox x:Name="TitleLinesBox" MinWidth="168" AutomationProperties.Name="Lines of text" />
                 </dev:SettingsCard>
                 <dev:SettingsCard Header="Item icons" Description="Pictures are website icons, copied images and colors.">
                     <dev:SettingsCard.HeaderIcon>
@@ -104,6 +165,12 @@
                         <FontIcon Glyph="&#xE81C;" />
                     </dev:SettingsCard.HeaderIcon>
                     <ToggleSwitch x:Name="RowDetailsSwitch" AutomationProperties.Name="App and time" />
+                </dev:SettingsCard>
+                <dev:SettingsCard Header="Numbers" Description="On the first nine items, for Ctrl+1 to Ctrl+9.">
+                    <dev:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE8EF;" />
+                    </dev:SettingsCard.HeaderIcon>
+                    <ToggleSwitch x:Name="NumbersSwitch" AutomationProperties.Name="Numbers" />
                 </dev:SettingsCard>
                 <dev:SettingsCard Header="Lines between items" Description="Turn off for a calmer list.">
                     <dev:SettingsCard.HeaderIcon>
@@ -135,7 +202,12 @@
                     <dev:SettingsCard.HeaderIcon>
                         <FontIcon Glyph="&#xE790;" />
                     </dev:SettingsCard.HeaderIcon>
-                    <ComboBox x:Name="EffectColorBox" MinWidth="168" AutomationProperties.Name="Gradient color" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button x:Name="EffectColorButton" Style="{StaticResource KlipSubtleButtonStyle}" Width="32" Padding="0" Visibility="Collapsed" AutomationProperties.Name="Choose the color" ToolTipService.ToolTip="Choose the color">
+                            <Border Width="18" Height="18" CornerRadius="3" BorderThickness="1" BorderBrush="{ThemeResource ControlStrongStrokeColorDefaultBrush}" />
+                        </Button>
+                        <ComboBox x:Name="EffectColorBox" MinWidth="168" AutomationProperties.Name="Gradient color" />
+                    </StackPanel>
                 </dev:SettingsCard>
                 <dev:SettingsCard x:Name="TintCard" Header="Gradient strength" Description="How strong the color is.">
                     <dev:SettingsCard.HeaderIcon>
@@ -174,6 +246,59 @@
                         <FontIcon Glyph="&#xE8B9;" />
                     </dev:SettingsCard.HeaderIcon>
                     <ToggleSwitch x:Name="PagesSwitch" AutomationProperties.Name="Website previews" />
+                </dev:SettingsCard>
+
+                <TextBlock Text="History" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="2,16,0,4" AutomationProperties.HeadingLevel="Level2" />
+                <dev:SettingsCard Header="Save images" Description="Pictures and screenshots.">
+                    <dev:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE91B;" />
+                    </dev:SettingsCard.HeaderIcon>
+                    <ToggleSwitch x:Name="SaveImagesSwitch" AutomationProperties.Name="Save images" />
+                </dev:SettingsCard>
+                <dev:SettingsCard Header="Save files" Description="Files and folders copied in Explorer. Only their paths are kept.">
+                    <dev:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE8B7;" />
+                    </dev:SettingsCard.HeaderIcon>
+                    <ToggleSwitch x:Name="SaveFilesSwitch" AutomationProperties.Name="Save files" />
+                </dev:SettingsCard>
+                <dev:SettingsCard Header="Apps to ignore" Description="Nothing you copy in these apps is saved.">
+                    <dev:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE8F8;" />
+                    </dev:SettingsCard.HeaderIcon>
+                    <DropDownButton x:Name="IgnoredButton" MinWidth="168" HorizontalContentAlignment="Stretch" AutomationProperties.Name="Apps to ignore">
+                        <DropDownButton.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedRight" Opening="OnIgnoredOpening">
+                                <StackPanel x:Name="IgnoredList" MinWidth="200" />
+                            </Flyout>
+                        </DropDownButton.Flyout>
+                    </DropDownButton>
+                </dev:SettingsCard>
+                <dev:SettingsCard Header="History size" Description="Older items are removed. Pinned items are always kept.">
+                    <dev:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE81C;" />
+                    </dev:SettingsCard.HeaderIcon>
+                    <ComboBox x:Name="SizeBox" MinWidth="168" AutomationProperties.Name="History size" />
+                </dev:SettingsCard>
+                <dev:SettingsCard Header="Delete old items" Description="Counted from the last time you used them. Pinned items are always kept.">
+                    <dev:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE823;" />
+                    </dev:SettingsCard.HeaderIcon>
+                    <ComboBox x:Name="MaxDaysBox" MinWidth="168" AutomationProperties.Name="Delete old items" />
+                </dev:SettingsCard>
+                <dev:SettingsCard Header="Clear history" Description="Deletes everything except pinned items.">
+                    <dev:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE74D;" />
+                    </dev:SettingsCard.HeaderIcon>
+                    <Button Content="Clear">
+                        <Button.Flyout>
+                            <Flyout x:Name="ClearFlyout" Placement="TopEdgeAlignedRight">
+                                <StackPanel Spacing="12">
+                                    <TextBlock Text="Delete all items that are not pinned?" />
+                                    <Button Content="Delete history" Style="{StaticResource AccentButtonStyle}" Click="OnClear" />
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
                 </dev:SettingsCard>
 
                 <TextBlock Text="Shortcuts" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="2,16,0,4" AutomationProperties.HeadingLevel="Level2" />
@@ -217,32 +342,17 @@
                     </dev:SettingsCard.HeaderIcon>
                     <ToggleSwitch x:Name="SingleClickSwitch" AutomationProperties.Name="Paste with a single click" />
                 </dev:SettingsCard>
+                <dev:SettingsCard Header="Move used items to the top" Description="What you paste or copy again becomes the newest item.">
+                    <dev:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE74A;" />
+                    </dev:SettingsCard.HeaderIcon>
+                    <ToggleSwitch x:Name="MoveUsedSwitch" AutomationProperties.Name="Move used items to the top" />
+                </dev:SettingsCard>
                 <dev:SettingsCard Header="Start with Windows" Description="Runs in the notification area so nothing you copy is missed.">
                     <dev:SettingsCard.HeaderIcon>
                         <FontIcon Glyph="&#xE7E8;" />
                     </dev:SettingsCard.HeaderIcon>
                     <ToggleSwitch x:Name="StartupSwitch" AutomationProperties.Name="Start with Windows" />
-                </dev:SettingsCard>
-                <dev:SettingsCard Header="History size" Description="Older items are removed. Pinned items are always kept.">
-                    <dev:SettingsCard.HeaderIcon>
-                        <FontIcon Glyph="&#xE81C;" />
-                    </dev:SettingsCard.HeaderIcon>
-                    <ComboBox x:Name="SizeBox" MinWidth="168" AutomationProperties.Name="History size" />
-                </dev:SettingsCard>
-                <dev:SettingsCard Header="Clear history" Description="Deletes everything except pinned items.">
-                    <dev:SettingsCard.HeaderIcon>
-                        <FontIcon Glyph="&#xE74D;" />
-                    </dev:SettingsCard.HeaderIcon>
-                    <Button Content="Clear">
-                        <Button.Flyout>
-                            <Flyout x:Name="ClearFlyout" Placement="TopEdgeAlignedRight">
-                                <StackPanel Spacing="12">
-                                    <TextBlock Text="Delete all items that are not pinned?" />
-                                    <Button Content="Delete history" Style="{StaticResource AccentButtonStyle}" Click="OnClear" />
-                                </StackPanel>
-                            </Flyout>
-                        </Button.Flyout>
-                    </Button>
                 </dev:SettingsCard>
 
                 <StackPanel Orientation="Horizontal" Spacing="12" Margin="2,20,0,4">

@@ -11,10 +11,12 @@ using FontWeights = Microsoft.UI.Text.FontWeights;
 
 namespace Klip.Views;
 
-/// <summary>One choice in the type filter. A null kind means everything.</summary>
-public sealed record FilterOption(string Name, ClipKind? Kind)
+/// <summary>One choice in the filter. A null kind means every type.</summary>
+public sealed record FilterOption(string Name, ClipKind? Kind, bool PinnedOnly = false)
 {
-    public string Glyph { get; } = EntryLook.GlyphFor(Kind);
+    public string Glyph { get; } = PinnedOnly ? "\uE718" : EntryLook.GlyphFor(Kind);
+
+    public bool Accepts(ClipEntry entry) => (Kind is null || entry.Kind == Kind) && (!PinnedOnly || entry.Pinned);
 }
 
 /// <summary>How rows look. Shared by all rows and replaced when a setting or the theme changes.</summary>
@@ -32,7 +34,9 @@ public sealed class RowStyle
     public RowStyle(AppSettings settings, bool dark)
     {
         (_settings, _dark) = (settings, dark);
-        (Height, TitleSize, IconSize, LargeIconSize) = Layouts.Row(settings.RowSize, settings.RowDetails);
+        (Height, TitleSize, IconSize, LargeIconSize) = Layouts.Row(settings.RowSize, settings.RowDetails, settings.TitleLines);
+        TitleLines = settings.TitleLines;
+        Numbers = settings.RowNumbers;
         LargeIcons = settings.HasLargeIcon;
         Details = settings.RowDetails;
         Buttons = settings.RowButtons;
@@ -63,13 +67,17 @@ public sealed class RowStyle
             EffectSpeed.Slow => 1.8,
             _ => 1,
         };
-        var accent = Windows.GetColorValue(UIColorType.Accent);
-        _accent = (uint)(accent.R << 16 | accent.G << 8 | accent.B);
+        _accent = WindowsAccent;
     }
+
+    /// <summary>The accent color chosen in Windows.</summary>
+    public static uint WindowsAccent => Windows.GetColorValue(UIColorType.Accent) is var c ? (uint)(c.R << 16 | c.G << 8 | c.B) : 0;
 
     public double Height { get; }
     public double TitleSize { get; }
     public FontWeight TitleWeight { get; }
+    public int TitleLines { get; }
+    public TextWrapping TitleWrapping => TitleLines > 1 ? TextWrapping.Wrap : TextWrapping.NoWrap;
     public double IconSize { get; }
     public double LetterSize => Math.Round(IconSize * 0.62);
     public double LargeIconSize { get; }
@@ -97,6 +105,7 @@ public sealed class RowStyle
     public bool LargeIcons { get; }
     public bool Buttons { get; }
     public bool Details { get; }
+    public bool Numbers { get; }
 
     public static Brush Solid(uint rgb) => new SolidColorBrush(Color.FromArgb(255, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));
 
@@ -104,7 +113,7 @@ public sealed class RowStyle
     public Brush? Gradient(uint own)
     {
         if (!_settings.HasGradient) return null;
-        var rgb = EntryLook.GradientColor(own, _accent, _settings.EffectColor, _dark);
+        var rgb = EntryLook.GradientColor(own, _accent, _settings.EffectColor, _dark, BackdropColors.Parse(_settings.CustomEffect));
         if (_gradients.TryGetValue(rgb, out var known)) return known;
         if (_settings.GradientShape == GradientShape.Even) return _gradients[rgb] = new SolidColorBrush(Shade(0.75));
         var flip = _settings.GradientShape == GradientShape.FadeLeft;
@@ -125,12 +134,14 @@ public sealed partial class ClipItem : INotifyPropertyChanged
 {
     private (bool Pinned, DateTimeOffset CopiedAt, int CopyCount) _state;
     private CodeLanguage? _language;
+    private readonly string _content;
 
     public ClipItem(ClipEntry entry, RowStyle style)
     {
         Entry = entry;
+        _content = entry.Content;
         Style = style;
-        Title = ClipDetails.Title(entry);
+        Title = ClipDetails.Title(entry, style.TitleLines);
         _state = StateOf(entry);
         IsPinned = entry.Pinned;
         Details = DetailsOf(entry);
@@ -179,6 +190,9 @@ public sealed partial class ClipItem : INotifyPropertyChanged
     }
 
     public string Details { get; private set { if (field == value) return; field = value; Changed(); } } = "";
+
+    /// <summary>The digit that pastes this row together with Ctrl, or nothing.</summary>
+    public string Number { get; set { if (field == value) return; field = value; Changed(); } } = "";
 
     /// <summary>The pointer is over the row.</summary>
     public bool IsHovered { get; set { if (field == value) return; field = value; Changed(); LightChanged(); } }
@@ -239,6 +253,9 @@ public sealed partial class ClipItem : INotifyPropertyChanged
     public string? PageTitle { get; set; }
 
     public bool ThumbnailRequested { get; set; }
+
+    /// <summary>False once the text was edited. Then the row has to be made again.</summary>
+    public bool Shows(ClipEntry entry) => _content == entry.Content;
 
     /// <summary>Takes the current state of the same entry. True when something about it is new.</summary>
     public bool Refresh(ClipEntry entry)

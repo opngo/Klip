@@ -1,0 +1,25 @@
+CREDITS
+
+Fonts on the Klip website
+
+
+Pilowlava
+  Used for:  the title and large words
+  Designers: Anton Moglia and Jérémy Landes
+  Foundry:   Velvetyne, https://velvetyne.fr/fonts/pilowlava/
+  Source:    https://gitlab.com/StudioTriple/pilowlava
+  Copyright: (c) 2019-2022 Anton Moglia and Jérémy Landes, with Reserved Font Name "Pilowlava"
+  License:   SIL Open Font License 1.1, full text in fonts/Pilowlava-LICENSE.txt
+
+Gulax
+  Used for:  all other text and the version number
+  Designer:  Morgan Gilbert
+  Foundry:   Velvetyne, https://velvetyne.fr/fonts/gulax/
+  Source:    https://gitlab.com/velvetyne/Gulax
+  Copyright: (c) 2013 Morgan Gilbert, with Reserved Font Name "GULAX"
+  License:   SIL Open Font License 1.1, full text in fonts/Gulax-LICENSE.txt
+
+
+Both fonts are unchanged. They are embedded in index.html, and the original files are in the folder "fonts".
+
+Klip and its website are made by opngo, https://github.com/opngo

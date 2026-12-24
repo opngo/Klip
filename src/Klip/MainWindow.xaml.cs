@@ -39,6 +39,8 @@ public sealed partial class MainWindow : Window, IMainViewHost, ISettingsHost
     private bool _hotkeySuspended;
     private bool _quitting;
     private (ClipEntry Entry, byte[]? Image)? _deleted;
+    private KlipBackdrop? _backdrop;
+    private uint _accent;
 
     public MainWindow()
     {
@@ -47,6 +49,7 @@ public sealed partial class MainWindow : Window, IMainViewHost, ISettingsHost
         _store = new HistoryStore(Log.DataFolder);
         _store.RemoveOrphanImages();
         _store.Trim(Settings.MaxItems);
+        TrimByAge();
         _websites.UseIconService = Settings.IconService;
         _ = Task.Run(_websites.RemoveOldPages);
 
@@ -93,10 +96,6 @@ public sealed partial class MainWindow : Window, IMainViewHost, ISettingsHost
         presenter.IsResizable = presenter.IsMaximizable = presenter.IsMinimizable = false;
         presenter.IsAlwaysOnTop = true;
         AppWindow.SetPresenter(presenter);
-
-        const int cornerPreference = 33; // Windows 11 only. Windows 10 ignores it and keeps square corners.
-        var round = 2;
-        DwmSetWindowAttribute(_hwnd, cornerPreference, ref round, sizeof(int));
     }
 
     private void ShowAppearance()
@@ -108,13 +107,29 @@ public sealed partial class MainWindow : Window, IMainViewHost, ISettingsHost
 
     private void UpdateBackdrop()
     {
-        var backdrop = KlipBackdrop.Create(Settings, View.IsDark);
-        SystemBackdrop = backdrop;
-        View.ShowSolidBackground(backdrop is null);
+        _accent = RowStyle.WindowsAccent;
+        // Only another kind of background needs a new one. Everything else changes without a flash.
+        if (_backdrop?.TryChange(Settings, _accent, View.IsDark) != true)
+            SystemBackdrop = _backdrop = KlipBackdrop.Create(Settings, _accent, View.IsDark);
+        var colored = Settings.BackdropTint != BackdropTint.None && !Microsoft.UI.System.ThemeSettings.CreateForWindowId(AppWindow.Id).HighContrast;
+        View.ShowSolidBackground(_backdrop is null, colored ? BackdropColors.Solid(BackdropStyle.Solid, Settings, _accent, View.IsDark) : null);
+        UpdateFrame();
+    }
 
-        const int darkFrame = 20;
-        var dark = View.IsDark ? 1 : 0;
-        DwmSetWindowAttribute(_hwnd, darkFrame, ref dark, sizeof(int));
+    /// <summary>Corners and border are drawn by Windows 11. Windows 10 ignores both.</summary>
+    private void UpdateFrame()
+    {
+        const int darkFrame = 20, cornerPreference = 33, borderColor = 34;
+        Set(darkFrame, View.IsDark ? 1 : 0);
+        Set(cornerPreference, Settings.WindowCorners switch { WindowCorners.Square => 1, WindowCorners.Small => 3, _ => 2 });
+        Set(borderColor, Settings.WindowBorder switch
+        {
+            WindowBorder.None => -2,
+            WindowBorder.Accent => (int)((_accent & 255) << 16 | _accent & 0xFF00 | _accent >> 16), // Windows wants blue first.
+            _ => -1,
+        });
+
+        void Set(int attribute, int value) => DwmSetWindowAttribute(_hwnd, attribute, ref value, sizeof(int));
     }
 
     public void ShowPopup()
@@ -122,7 +137,9 @@ public sealed partial class MainWindow : Window, IMainViewHost, ISettingsHost
         var foreground = GetForegroundWindow();
         if (foreground != _hwnd) _previousWindow = foreground;
 
+        if (RowStyle.WindowsAccent != _accent) ShowAppearance(); // Changed in Windows since the last time.
         PlaceOnCurrentScreen();
+        if (TrimByAge() > 0) RefreshView();
         View.PrepareForShow();
         AllowTakingFocus();
         AppWindow.Show();
@@ -169,6 +186,8 @@ public sealed partial class MainWindow : Window, IMainViewHost, ISettingsHost
         {
             PopupPlace.Pointer => new PointInt32(cursor.X, cursor.Y),
             PopupPlace.BottomRight => new PointInt32(area.X + area.Width - size.Width - margin, area.Y + area.Height - size.Height - margin),
+            PopupPlace.Top => new PointInt32(area.X + (area.Width - size.Width) / 2, area.Y + margin),
+            PopupPlace.Bottom => new PointInt32(area.X + (area.Width - size.Width) / 2, area.Y + area.Height - size.Height - margin),
             _ => new PointInt32(area.X + (area.Width - size.Width) / 2, area.Y + (area.Height - size.Height) / 2),
         });
     }
@@ -185,7 +204,7 @@ public sealed partial class MainWindow : Window, IMainViewHost, ISettingsHost
 
     private void Resize(RectInt32 area, double scale)
     {
-        var (width, height) = Layouts.Popup(Settings.PopupSize, Settings.ShowPreview || View.SettingsOpen); // Settings need the full width.
+        var (width, height) = Layouts.Popup(Settings.PopupSize, Settings.ShowPreview || View.PageOpen); // Settings and the editor need the full width.
         AppWindow.ResizeClient(new SizeInt32(
             Math.Min((int)Math.Round(width * scale), area.Width - 32),
             Math.Min((int)Math.Round(height * scale), area.Height - 32)));
@@ -225,10 +244,12 @@ public sealed partial class MainWindow : Window, IMainViewHost, ISettingsHost
                 if (_busyRetries++ < 10) _captureTimer.Start();
                 return;
             }
-            if (data.Status == ReadStatus.Ok && await CreateEntryAsync(data) is { } entry)
+            var kind = data.Files is not null ? ClipKind.File : data.Text is not null ? ClipKind.Text : ClipKind.Image;
+            if (data.Status == ReadStatus.Ok && Settings.Saves(kind, data.Source) && await CreateEntryAsync(data) is { } entry)
             {
                 _store.Save(entry);
                 _store.Trim(Settings.MaxItems);
+                TrimByAge();
                 RefreshView();
             }
         }
@@ -378,7 +399,7 @@ public sealed partial class MainWindow : Window, IMainViewHost, ISettingsHost
     private bool Written(bool ok, ClipEntry entry)
     {
         if (!ok) { View.ShowToast("Another app is using the clipboard. Try again."); return false; }
-        _store.Touch(entry);
+        if (Settings.MoveUsedToTop) _store.Touch(entry);
         RefreshView();
         return true;
     }
@@ -398,7 +419,25 @@ public sealed partial class MainWindow : Window, IMainViewHost, ISettingsHost
         RefreshView();
         var canUndo = entry.Kind != ClipKind.Image || image is not null;
         _deleted = canUndo ? (entry, image) : null;
-        View.ShowToast("Item deleted", canUndo);
+        View.ShowToast("Item deleted", canUndo ? () => UndoDelete() : null);
+    }
+
+    public void SaveText(ClipEntry? entry, string text)
+    {
+        if (entry is not null) _store.Edit(entry, text);
+        else
+        {
+            var kind = ContentClassifier.Classify(text);
+            _store.Save(new ClipEntry { Kind = kind, Content = text, Hash = HistoryStore.HashOf(kind, text), Source = "Klip", ByteSize = Encoding.UTF8.GetByteCount(text) });
+            _store.Trim(Settings.MaxItems);
+        }
+        RefreshView();
+    }
+
+    public void IgnoreApp(string app)
+    {
+        SetIgnored(app, true);
+        View.ShowToast($"Klip no longer saves from {app}", () => SetIgnored(app, false));
     }
 
     public bool UndoDelete()
@@ -450,6 +489,19 @@ public sealed partial class MainWindow : Window, IMainViewHost, ISettingsHost
     public bool WinVWorks { get; private set; } = true;
 
     public bool MicaSupported => Microsoft.UI.Composition.SystemBackdrops.MicaController.IsSupported();
+
+    public List<string> KnownApps =>
+        [.. _store.LoadAll().Select(e => e.Source).Where(s => s is not ("System" or "Klip" or "")).Concat(Settings.IgnoredApps)
+            .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase)];
+
+    public void SetIgnored(string app, bool ignored)
+    {
+        Settings.IgnoredApps.RemoveAll(a => a.Equals(app, StringComparison.OrdinalIgnoreCase));
+        if (ignored) Settings.IgnoredApps.Add(app);
+        SaveSettings();
+    }
+
+    public void ReopenSettings() => View.ShowSettings();
 
     public void ApplyAppearance()
     {
@@ -503,6 +555,15 @@ public sealed partial class MainWindow : Window, IMainViewHost, ISettingsHost
         RefreshView();
     }
 
+    public void SetMaxDays(int days)
+    {
+        Settings.MaxDays = days;
+        SaveSettings();
+        if (TrimByAge() > 0) RefreshView();
+    }
+
+    private int TrimByAge() => Settings.MaxDays > 0 ? _store.TrimOlderThan(DateTimeOffset.Now.AddDays(-Settings.MaxDays)) : 0;
+
     public void ApplyWebsites()
     {
         SaveSettings();
@@ -532,6 +593,7 @@ public sealed partial class MainWindow : Window, IMainViewHost, ISettingsHost
     {
         var menu = new MenuFlyout();
         Add("Open Klip", "\uE8A7", ShowPopup);
+        Add("New item", "\uE710", () => { ShowPopup(); View.ShowEditor(null); });
         Add("Settings", "\uE713", () => { ShowPopup(); View.ShowSettings(); });
         Add(_paused ? "Resume capturing" : "Pause capturing", _paused ? "\uE768" : "\uE769", () =>
         {

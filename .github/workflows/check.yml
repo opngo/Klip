@@ -24,6 +24,6 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: klip-${{ matrix.arch }}
-          path: artifacts/Klip-*
+          path: artifacts/Klip*
           retention-days: 7
           compression-level: 0

@@ -145,6 +145,33 @@ public sealed class HistoryStore : IDisposable
         (e.Id, e.CopyCount, e.Pinned) = (id, copies, pinned);
     }
 
+    /// <summary>
+    /// Gives a text entry new text, in the same place. When another entry already has that text the two become one.
+    /// The text of <paramref name="e"/> itself stays as it was. Load the entries again to get the new one.
+    /// </summary>
+    public void Edit(ClipEntry e, string text)
+    {
+        var kind = ContentClassifier.Classify(text);
+        var hash = HashOf(kind, text);
+        using var transaction = _db.BeginTransaction();
+        using (var other = Command("DELETE FROM clips WHERE hash = $hash AND id <> $id RETURNING pinned"))
+        {
+            other.Parameters.AddWithValue("$hash", hash);
+            other.Parameters.AddWithValue("$id", e.Id);
+            if (other.ExecuteScalar() is 1L) SetPinned(e, true);
+        }
+        using (var cmd = Command("UPDATE clips SET kind = $kind, content = $content, hash = $hash, bytes = $bytes WHERE id = $id"))
+        {
+            cmd.Parameters.AddWithValue("$kind", (int)kind);
+            cmd.Parameters.AddWithValue("$content", text);
+            cmd.Parameters.AddWithValue("$hash", hash);
+            cmd.Parameters.AddWithValue("$bytes", Encoding.UTF8.GetByteCount(text));
+            cmd.Parameters.AddWithValue("$id", e.Id);
+            cmd.ExecuteNonQuery();
+        }
+        transaction.Commit();
+    }
+
     /// <summary>Moves an entry to the top, for when it is pasted from the history.</summary>
     public void Touch(ClipEntry e)
     {
@@ -172,6 +199,9 @@ public sealed class HistoryStore : IDisposable
     /// <summary>Keeps the newest <paramref name="max"/> unpinned entries. Returns how many were removed.</summary>
     public int Trim(int max) =>
         DeleteWhere("pinned = 0 AND id NOT IN (SELECT id FROM clips WHERE pinned = 0 ORDER BY copied_at DESC, id DESC LIMIT $v)", max);
+
+    /// <summary>Removes unpinned entries last used before <paramref name="limit"/>. Returns how many were removed.</summary>
+    public int TrimOlderThan(DateTimeOffset limit) => DeleteWhere("pinned = 0 AND copied_at < $v", limit.ToUnixTimeMilliseconds());
 
     public void Dispose() => _db.Dispose();
 

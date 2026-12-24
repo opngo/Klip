@@ -1,10 +1,11 @@
 name: Release
 
-# Every push to main that changes the app becomes a release with installers and portable versions.
+# Every push to main that changes the app, or adds a version to CHANGELOG.md, becomes a release
+# with installers and portable versions.
 on:
   push:
     branches: [main, master]
-    paths: ['**', '!site/**', '!**.md', '!.github/**', '.github/workflows/release.yml', '.github/scripts/**']
+    paths: ['**', '!site/**', '!**.md', 'CHANGELOG.md', '!.github/**', '.github/workflows/release.yml', '.github/scripts/**']
   workflow_dispatch:
 
 permissions:
@@ -27,13 +28,17 @@ jobs:
         run: |
           version=$(bash .github/scripts/next-version.sh)
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ -z "$version" ]; then echo 'Nothing new to release.' | tee "$GITHUB_STEP_SUMMARY"; exit; fi
           bash .github/scripts/release-notes.sh "$version" "$GITHUB_REPOSITORY" | tee notes.md "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
+      - if: steps.notes.outputs.version != ''
+        uses: actions/upload-artifact@v7
         with:
           name: notes
           path: notes.md
 
   test:
+    needs: notes
+    if: needs.notes.outputs.version != ''
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -57,15 +62,11 @@ jobs:
         shell: pwsh
         env:
           VERSION: ${{ needs.notes.outputs.version }}
-        run: |
-          Set-Content VERSION $env:VERSION -Encoding ascii
-          ./build.ps1 -Arch ${{ matrix.arch }}
-          # No version in the names, so links to the latest release never change.
-          Get-ChildItem artifacts/Klip-* -File | Rename-Item -NewName { $_.Name.Replace("-$env:VERSION-", '-') }
+        run: ./build.ps1 -Arch ${{ matrix.arch }} -Version $env:VERSION
       - uses: actions/upload-artifact@v7
         with:
           name: klip-${{ matrix.arch }}
-          path: artifacts/Klip-*
+          path: artifacts/Klip*
           if-no-files-found: error
           compression-level: 0
 
@@ -86,5 +87,5 @@ jobs:
           VERSION: ${{ needs.notes.outputs.version }}
         run: |
           cd files
-          sha256sum Klip-* > SHA256SUMS.txt
-          gh release create "v$VERSION" Klip-* SHA256SUMS.txt --title "Klip $VERSION" --notes-file notes.md --target "$GITHUB_SHA" --latest
+          sha256sum Klip* > SHA256SUMS.txt
+          gh release create "v$VERSION" Klip* SHA256SUMS.txt --title "Klip $VERSION" --notes-file notes.md --target "$GITHUB_SHA" --latest

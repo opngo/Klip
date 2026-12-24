@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Klip.Core;
 using Xunit;
 
@@ -199,6 +200,40 @@ public sealed class StoreTests : IDisposable
     }
 
     [Fact]
+    public void EditedTextStaysInPlace()
+    {
+        var a = Add("first", 1);
+        Add("second", 2);
+        _store.Edit(a, "https://example.com");
+        var all = _store.LoadAll();
+        Assert.Equal(["second", "https://example.com"], all.Select(e => e.Content));
+        Assert.Equal((a.Id, ClipKind.Link, a.CopiedAt, 19L), (all[1].Id, all[1].Kind, all[1].CopiedAt, all[1].ByteSize));
+        Add("https://example.com", 3, ClipKind.Link); // Found by its new text
+        Assert.Equal(2, _store.LoadAll().Count);
+    }
+
+    [Fact]
+    public void EditingToTheTextOfAnotherEntryMergesThem()
+    {
+        var a = Add("first", 1);
+        var b = Add("second", 2);
+        _store.SetPinned(b, true);
+        _store.Edit(a, "second");
+        var only = Assert.Single(_store.LoadAll());
+        Assert.Equal((a.Id, "second", true), (only.Id, only.Content, only.Pinned));
+    }
+
+    [Fact]
+    public void OldEntriesGoUnlessPinned()
+    {
+        _store.SetPinned(Add("pinned", 1), true);
+        Add("old", 2);
+        Add("new", 10);
+        Assert.Equal(1, _store.TrimOlderThan(DateTimeOffset.UnixEpoch.AddMinutes(5)));
+        Assert.Equal(["pinned", "new"], _store.LoadAll().Select(e => e.Content));
+    }
+
+    [Fact]
     public void SurvivesRestart()
     {
         var a = Add("it's \"quoted\" ✓ 🎉\r\nline", 1, ClipKind.Code);
@@ -283,6 +318,106 @@ public sealed class StoreTests : IDisposable
         Assert.Equal(AppTheme.Dark, new AppSettings { Backdrop = BackdropStyle.AcrylicDark, Theme = AppTheme.Light }.EffectiveTheme);
         Assert.Equal(AppTheme.Light, new AppSettings { Backdrop = BackdropStyle.AcrylicLight, Theme = AppTheme.Dark }.EffectiveTheme);
         Assert.Equal(AppTheme.Dark, new AppSettings { Backdrop = BackdropStyle.Mica, Theme = AppTheme.Dark }.EffectiveTheme);
+        Assert.Equal(AppTheme.Dark, new AppSettings { Backdrop = BackdropStyle.MicaDark, Theme = AppTheme.Light }.EffectiveTheme);
+    }
+
+    public static TheoryData<BackdropStyle, SeeThrough, BackdropTint, bool> Backgrounds()
+    {
+        var data = new TheoryData<BackdropStyle, SeeThrough, BackdropTint, bool>();
+        foreach (var style in Enum.GetValues<BackdropStyle>())
+            foreach (var level in Enum.GetValues<SeeThrough>())
+                foreach (var tint in Enum.GetValues<BackdropTint>())
+                    foreach (var dark in new[] { true, false })
+                        if (new AppSettings { Backdrop = style, Theme = dark ? AppTheme.Dark : AppTheme.Light }.EffectiveTheme == (dark ? AppTheme.Dark : AppTheme.Light)) data.Add(style, level, tint, dark);
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(Backgrounds))]
+    public void TextIsReadableOnEveryBackground(BackdropStyle style, SeeThrough level, BackdropTint tint, bool dark)
+    {
+        var text = dark ? 0xFFFFFFu : 0x1B1B1Bu;
+        foreach (var custom in new[] { "#FFFF00", "#0000FF", "#000000", "#FFFFFF" })
+        {
+            var s = new AppSettings { Backdrop = style, SeeThrough = level, BackdropTint = tint, CustomTint = custom };
+            Assert.InRange(BackdropColors.Contrast(text, BackdropColors.Solid(style, s, 0xFFB900, dark)), 4.5, 21);
+            if (style == BackdropStyle.Solid || BackdropColors.For(style, s, 0xFFB900, dark) is not { } mix) continue; // Built-in colors
+            foreach (var behind in new[] { 0xFFFFFFu, 0x000000u, 0x0067C0u, 0xFFE066u })
+                Assert.InRange(BackdropColors.Contrast(text, BackdropColors.Over(mix, behind)), 4.5, 21);
+        }
+    }
+
+    [Theory]
+    [InlineData(BackdropStyle.AcrylicDark)]
+    [InlineData(BackdropStyle.MicaDark)]
+    public void DarkBackgroundsStayDarkOverAWhiteWindow(BackdropStyle style)
+    {
+        var limits = new[] { 0x1Cu, 0x30u, 0x48u };
+        foreach (var level in Enum.GetValues<SeeThrough>())
+        {
+            var s = new AppSettings { Backdrop = style, SeeThrough = level };
+            Assert.InRange(BackdropColors.Over(BackdropColors.For(style, s, 0, true)!, 0xFFFFFF) & 255, 0u, limits[(int)level]);
+        }
+        // The built-in dark acrylic ends up at about 0x24, which is what made this one look gray.
+        Assert.True((BackdropColors.Over(BackdropColors.For(style, new AppSettings { Backdrop = style }, 0, true)!, 0x808080) & 255) < 0x18);
+    }
+
+    [Fact]
+    public void BackgroundsWithoutChangesUseTheColorsOfWindows()
+    {
+        foreach (var style in new[] { BackdropStyle.Acrylic, BackdropStyle.AcrylicThin, BackdropStyle.Mica, BackdropStyle.MicaAlt })
+            Assert.Null(BackdropColors.For(style, new AppSettings { Backdrop = style }, 0, true));
+    }
+
+    [Theory]
+    [InlineData("#FF6A3D", 0xFF6A3Du)]
+    [InlineData("#ff6a3d", 0xFF6A3Du)]
+    [InlineData("red", 0x5B3DF5u)]
+    [InlineData("#12345", 0x5B3DF5u)]
+    [InlineData(null, 0x5B3DF5u)]
+    public void ReadsColors(string? text, uint rgb) => Assert.Equal(rgb, BackdropColors.Parse(text));
+
+    [Fact]
+    public void LooksReplaceEachOtherAndLeaveTheRestAlone()
+    {
+        var s = new AppSettings { PopupSize = PopupSize.Large, MaxItems = 1000, ShowPreview = false, RowSize = RowSize.Compact };
+        var standard = JsonSerializer.Serialize(s);
+        foreach (var look in Looks.All) Looks.Apply(look, s);
+        Assert.NotEqual(standard, JsonSerializer.Serialize(s));
+        Assert.Equal((PopupSize.Large, 1000, false, RowSize.Compact), (s.PopupSize, s.MaxItems, s.ShowPreview, s.RowSize));
+        Looks.Apply(Looks.All[0], s);
+        s.CustomEffect = new AppSettings().CustomEffect;
+        Assert.Equal(standard, JsonSerializer.Serialize(s));
+    }
+
+    [Fact]
+    public void SomeAppsAndTypesAreNotSaved()
+    {
+        var s = new AppSettings { SaveImages = false, IgnoredApps = ["1Password"] };
+        Assert.False(s.Saves(ClipKind.Text, "1password"));
+        Assert.True(s.Saves(ClipKind.Text, "Notepad"));
+        Assert.False(s.Saves(ClipKind.Image, "Notepad"));
+        Assert.True(s.Saves(ClipKind.File, "Notepad"));
+    }
+
+    [Fact]
+    public void BrokenNewSettingsAreRepaired()
+    {
+        var file = Path.Combine(_folder, "settings.json");
+        File.WriteAllText(file, """{ "TitleLines": 40, "MaxDays": -3, "IgnoredApps": null, "CustomTint": null }""");
+        var s = AppSettings.Load(file);
+        Assert.Equal((3, 0, 0), (s.TitleLines, s.MaxDays, s.IgnoredApps.Count));
+        s.BackdropTint = BackdropTint.Custom;
+        Assert.NotEqual(0u, BackdropColors.Solid(BackdropStyle.Acrylic, s, 0, true));
+    }
+
+    [Fact]
+    public void MoreLinesMakeRowsTaller()
+    {
+        var (one, three) = (Layouts.Row(RowSize.Medium, false), Layouts.Row(RowSize.Medium, false, 3));
+        Assert.Equal((44, 82, one.LargeIconSize), (one.Height, three.Height, three.LargeIconSize));
+        Assert.Equal("a b\nc", ContentClassifier.Title("\n a  b \n\n c\nd", 2));
+        Assert.Equal("a b", ContentClassifier.Title("\n a  b \n\n c\nd"));
     }
 }
 

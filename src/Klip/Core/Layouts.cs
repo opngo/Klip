@@ -17,7 +17,23 @@ public static class Layouts
         (_, false) => (460, 600),
     };
 
-    public static RowMetrics Row(RowSize size, bool details)
+    /// <summary>Shares of the list and the preview.</summary>
+    public static (double List, double Preview) Shares(ListWidth width) => width switch
+    {
+        ListWidth.Narrow => (36, 64),
+        ListWidth.Wide => (58, 42),
+        _ => (46, 54),
+    };
+
+    public static double PreviewText(TextSize size) => size switch
+    {
+        TextSize.Small => 12,
+        TextSize.Large => 15,
+        TextSize.ExtraLarge => 18,
+        _ => 13,
+    };
+
+    public static RowMetrics Row(RowSize size, bool details, int lines = 1)
     {
         var (height, title, icon) = size switch
         {
@@ -27,6 +43,12 @@ public static class Layouts
             _ => (56d, 15d, 20d),
         };
         if (details) height += 14;
-        return new(height, title, icon, Math.Round(height * 1.9));
+        var largeIcon = Math.Round(height * 1.9);
+        // More lines make the row taller, but not the icon behind them: it would cover the text.
+        height += (Math.Clamp(lines, 1, 3) - 1) * LineHeight(title);
+        return new(height, title, icon, largeIcon);
     }
+
+    /// <summary>Height of a line of the title, in whole pixels.</summary>
+    public static double LineHeight(double titleSize) => Math.Round(titleSize * 1.36);
 }

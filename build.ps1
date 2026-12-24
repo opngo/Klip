@@ -8,7 +8,7 @@
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File .\build.ps1
-    Builds artifacts\Klip-Setup-<version>-x64.exe and artifacts\Klip-Portable-<version>-x64.zip
+    Builds artifacts\Klip<version>-setup-x64.exe and artifacts\Klip<version>-portable-x64.zip
 
 .EXAMPLE
     .\build.ps1 -Arch all
@@ -25,11 +25,13 @@
 .EXAMPLE
     .\build.ps1 -Bump Minor
     1.0.0 -> 1.0.1 (small change). "-Bump Major" makes 1.0.1 -> 1.1.0 (big change).
+    Starts a new section in CHANGELOG.md. Its newest version is the version of Klip.
 #>
 [CmdletBinding()]
 param(
     [ValidateSet('x64', 'x86', 'arm64', 'all')] [string] $Arch = 'x64',
     [ValidateSet('None', 'Major', 'Minor')] [string] $Bump = 'None',
+    [string] $Version,  # Another version than the newest one in CHANGELOG.md.
     [switch] $Run,
     [switch] $Test,
     [switch] $SkipInstaller
@@ -44,7 +46,7 @@ $InnoVersion = '6.7.3'
 $Root = $PSScriptRoot
 $Tools = Join-Path $Root '.tools'
 $Artifacts = Join-Path $Root 'artifacts'
-$VersionFile = Join-Path $Root 'VERSION'
+$Changelog = Join-Path $Root 'CHANGELOG.md'
 $Project = Join-Path $Root 'src/Klip/Klip.csproj'
 
 function Write-Step([string] $Text) { Write-Host "`n==> $Text" -ForegroundColor Yellow }
@@ -92,14 +94,18 @@ function Get-InnoCompiler {
 
 # ---- Version ----
 
-$version = (Get-Content $VersionFile -Raw).Trim()
-if ($version -notmatch '^(\d+)\.(\d+)\.(\d+)$') { throw "VERSION must look like 1.2.3, but is '$version'." }
+$newest = [regex]::Match([IO.File]::ReadAllText($Changelog), '(?m)^## (\d+\.\d+\.\d+)')
+if (-not $Version) { $Version = $newest.Groups[1].Value }
+if ($Version -notmatch '^(\d+)\.(\d+)\.(\d+)$') { throw "The newest section of CHANGELOG.md must start like '## 1.2.3'." }
 if ($Bump -ne 'None') {
     $old = $version
     if ($Bump -eq 'Major') { $version = '{0}.{1}.0' -f $Matches[1], ([int]$Matches[2] + 1) }
     else { $version = '{0}.{1}.{2}' -f $Matches[1], $Matches[2], ([int]$Matches[3] + 1) }
-    Set-Content $VersionFile $version -Encoding ASCII
-    Write-Host "Version $old -> $version"
+    $text = [IO.File]::ReadAllText($Changelog)
+    $line = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
+    $section = "## $version ($(Get-Date -Format 'yyyy-MM-dd'))$line$line"
+    [IO.File]::WriteAllText($Changelog, $text.Insert($newest.Index, $section))
+    Write-Host "Version $old -> $version. Describe it in CHANGELOG.md."
 }
 
 # ---- Build ----
@@ -129,7 +135,7 @@ function Build-App([string] $Arch) {
 
     if (Test-Path $publish) { Remove-Item $publish -Recurse -Force }
     $platform = @{ x64 = 'x64'; x86 = 'x86'; arm64 = 'ARM64' }[$Arch]
-    & $dotnet publish $Project -c Release -r "win-$Arch" "-p:Platform=$platform" -p:DebugType=none -o $publish --nologo | Out-Host
+    & $dotnet publish $Project -c Release -r "win-$Arch" "-p:Platform=$platform" "-p:Version=$version" -p:DebugType=none -o $publish --nologo | Out-Host
     Assert-ExitCode "Build ($Arch)"
 
     foreach ($file in 'Klip.exe', 'Klip.pri', 'Assets/Klip.ico', 'Microsoft.ui.xaml.dll') {
@@ -143,7 +149,7 @@ function Build-Installer([string] $Arch, [string] $Publish) {
     Write-Step "Building the installer ($Arch)"
     & $iscc /Qp "/DAppVersion=$version" "/DArch=$Arch" "/DSourceDir=$Publish" "/DOutputDir=$Artifacts" (Join-Path $Root 'installer/Klip.iss') | Out-Host
     Assert-ExitCode "Inno Setup ($Arch)"
-    return Get-Item (Join-Path $Artifacts "Klip-Setup-$version-$Arch.exe")
+    return Get-Item (Join-Path $Artifacts "Klip$version-setup-$Arch.exe")
 }
 
 # The same files in a zip. The marker file makes Klip keep its data in its own folder.
@@ -151,7 +157,7 @@ function Build-Portable([string] $Arch, [string] $Publish) {
     Write-Step "Building the portable version ($Arch)"
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $stage = Join-Path $Artifacts "portable-$Arch"
-    $zip = Join-Path $Artifacts "Klip-Portable-$version-$Arch.zip"
+    $zip = Join-Path $Artifacts "Klip$version-portable-$Arch.zip"
     if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
     if (Test-Path $zip) { Remove-Item $zip -Force }
     New-Item -ItemType Directory -Force $stage | Out-Null

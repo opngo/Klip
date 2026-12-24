@@ -42,9 +42,9 @@ public readonly record struct EntryLook(string Glyph, uint Rgb)
     };
 
     /// <summary>Color of the gradient. Very bright colors are toned down on dark, where the title is white.</summary>
-    public static uint GradientColor(uint own, uint accent, EffectColor choice, bool dark)
+    public static uint GradientColor(uint own, uint accent, EffectColor choice, bool dark, uint custom = 0)
     {
-        var rgb = choice switch { EffectColor.Accent => accent, EffectColor.Gray => 0x7D8590u, _ => own };
+        var rgb = choice switch { EffectColor.Accent => accent, EffectColor.Gray => 0x7D8590u, EffectColor.Custom => custom, _ => own };
         var (r, g, b) = (rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255);
         const double brightest = 150;
         var luma = 0.299 * r + 0.587 * g + 0.114 * b;

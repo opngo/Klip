@@ -1,7 +1,7 @@
 <Project>
-  <!-- VERSION is the single source of truth. build.ps1 -Bump updates it. -->
+  <!-- The newest version in CHANGELOG.md is the version of Klip. The release workflow can pass another one. -->
   <PropertyGroup>
-    <Version>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)VERSION').Trim())</Version>
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)CHANGELOG.md')), '(?m)(?&lt;=^## )\d+\.\d+\.\d+'))</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

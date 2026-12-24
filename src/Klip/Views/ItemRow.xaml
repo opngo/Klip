@@ -52,12 +52,17 @@
             </Grid>
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                 <TextBlock Text="{x:Bind Item.Title}" FontSize="{x:Bind Item.Style.TitleSize}" FontWeight="{x:Bind Item.Style.TitleWeight}"
-                           TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                           MaxLines="{x:Bind Item.Style.TitleLines}"
+                           TextTrimming="CharacterEllipsis" TextWrapping="{x:Bind Item.Style.TitleWrapping}" />
                 <TextBlock Text="{x:Bind Item.Details, Mode=OneWay}" FontSize="11" Visibility="{x:Bind Item.Style.Details}"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
             </StackPanel>
-            <FontIcon Grid.Column="2" Glyph="&#xE840;" FontSize="12" Margin="10,0,0,0" Visibility="{x:Bind Item.IsPinned, Mode=OneWay}"
-                      Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" AutomationProperties.Name="Pinned" />
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <FontIcon Glyph="&#xE840;" FontSize="12" Margin="10,0,0,0" Visibility="{x:Bind Item.IsPinned, Mode=OneWay}"
+                          Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" AutomationProperties.Name="Pinned" />
+                <TextBlock Text="{x:Bind Item.Number, Mode=OneWay}" FontSize="12" Margin="10,0,0,0" Visibility="{x:Bind Item.Style.Numbers}"
+                           Foreground="{ThemeResource TextFillColorTertiaryBrush}" AutomationProperties.AccessibilityView="Raw" />
+            </StackPanel>
         </Grid>
 
         <!-- Shown while the pointer is over the row -->

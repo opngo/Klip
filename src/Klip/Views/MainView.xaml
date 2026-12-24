@@ -9,6 +9,7 @@
     <Grid x:Name="Root" Background="Transparent">
         <!-- Covers the window when no acrylic or Mica is used -->
         <Rectangle x:Name="SolidBackground" Fill="{ThemeResource SolidBackgroundFillColorBaseBrush}" />
+        <Rectangle x:Name="ColorBackground" Visibility="Collapsed" />
 
         <!-- History -->
         <Grid x:Name="HistoryPane">
@@ -65,8 +66,8 @@
             <!-- Body -->
             <Grid Grid.Row="2">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="46*" />
-                    <ColumnDefinition x:Name="DetailColumn" Width="54*" />
+                    <ColumnDefinition x:Name="FirstColumn" Width="46*" />
+                    <ColumnDefinition x:Name="SecondColumn" Width="54*" />
                 </Grid.ColumnDefinitions>
 
                 <!-- List -->
@@ -93,8 +94,8 @@
                 </StackPanel>
 
                 <!-- Preview and information -->
-                <Border x:Name="DetailBorder" Grid.Column="1" Background="{ThemeResource LayerFillColorDefaultBrush}"
-                        BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="1,0,0,0">
+                <Rectangle x:Name="DetailLayer" Grid.Column="1" Fill="{ThemeResource LayerFillColorDefaultBrush}" />
+                <Border x:Name="DetailBorder" Grid.Column="1" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="1,0,0,0">
                     <Grid x:Name="DetailPane" SizeChanged="OnDetailSizeChanged">
                         <Grid.RowDefinitions>
                             <RowDefinition x:Name="PreviewRow" Height="*" />
@@ -174,8 +175,8 @@
             </Border>
         </Grid>
 
-        <!-- Settings, created each time they are opened -->
-        <ContentControl x:Name="SettingsHost" Visibility="Collapsed" IsTabStop="False"
+        <!-- Settings or the editor, created each time they are opened -->
+        <ContentControl x:Name="PageHost" Visibility="Collapsed" IsTabStop="False"
                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
     </Grid>
 </UserControl>
